@@ -1,0 +1,8 @@
+:root { --ink-link: #284e68; }
+.site-meta .brand { background: #202326; color: white; padding: .35rem 1.8rem .5rem; }
+.brand .site-title { color: white; font: italic 2.55rem/1.16 Georgia, "Songti SC", serif; letter-spacing: -.055em; }
+.post-title { font-family: Georgia, "Songti SC", SimSun, serif; font-weight: 500; letter-spacing: -.025em; }
+.post-body a, .post-title-link:hover, .post-title-link:focus-visible, .menu-item-active a { color: var(--ink-link); }
+.post-title .post-title-link::before { background: var(--ink-link); height: 1px; transform: scaleX(0); transform-origin: left; transition: transform 220ms ease-out; }
+.post-title .post-title-link:is(:hover,:focus-visible)::before { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .post-title .post-title-link::before { transition: none; } }
