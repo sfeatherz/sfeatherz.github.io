@@ -5,10 +5,12 @@ const colors = ['','#984527','#66577d','#25664e'];
 const safe = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const sorted = [...notes].sort((a,b)=>b[2].localeCompare(a[2]));
 let category = '全部', search = '';
+function accent(label){return colors[categories.indexOf(label)] || '#38485a';}
+function badge(label){return `<span class="category-badge" style="--accent:${accent(label)}">${safe(label)}</span>`;}
 function link(note){return '#note/'+encodeURIComponent(note[0]);}
 function showCards(){
   const matches = sorted.filter(n=>(category==='全部'||category===n[1])&&n.slice(1).join(' ').toLowerCase().includes(search.trim().toLowerCase()));
-  document.querySelector('#results').innerHTML = matches.map(n=>`<a class="card" style="--accent:${colors[categories.indexOf(n[1])]||'#194f40'}" href="${link(n)}"><small>●　${safe(n[1])}</small><h2>${safe(n[3])}</h2><p>${safe(n[4])}</p><div class="meta"><time>${safe(n[2])}</time><span class="arrow">↗</span></div></a>`).join('')||'<p class="empty">没有找到笔记，试试其他关键词或分类。</p>';
+  document.querySelector('#results').innerHTML = matches.map(n=>`<a class="card" style="--accent:${accent(n[1])}" href="${link(n)}">${badge(n[1])}<h2>${safe(n[3])}</h2><p>${safe(n[4])}</p><div class="meta"><time>${safe(n[2])}</time><span class="arrow">↗</span></div></a>`).join('')||'<p class="empty">没有找到笔记，试试其他关键词或分类。</p>';
 }
 function render(){
  const route = location.hash.slice(1)||'home';
@@ -17,10 +19,10 @@ function render(){
  for(const a of document.querySelectorAll('nav a'))a.setAttribute('aria-current',a.hash==='#'+route?'page':'false');
  document.title=(note?note[3]:route==='timeline'?'时间轴':'笔记索引')+' · 科研手记';
  if(note){
-  content.innerHTML=`<article><a href="#home">← 笔记索引</a><p><small>${safe(note[1])}　/　${safe(note[2])}</small></p><h1>${safe(note[3])}</h1><p>${safe(note[4])}</p>${note.slice(5).map(section=>{const [title,body]=section.split('|');return '<h2>'+safe(title)+'</h2><p>'+safe(body)+'</p>'}).join('')}<a href="#timeline">查看时间轴 →</a></article>`;
+  content.innerHTML=`<article><a href="#home">← 笔记索引</a><p>${badge(note[1])}　<time>${safe(note[2])}</time></p><h1>${safe(note[3])}</h1><p>${safe(note[4])}</p>${note.slice(5).map(section=>{const [title,body]=section.split('|');return '<h2>'+safe(title)+'</h2><p>'+safe(body)+'</p>'}).join('')}<a href="#timeline">查看时间轴 →</a></article>`;
  }else if(route==='timeline'){
   let month='';
-  content.innerHTML='<article><small>CHRONOLOGY</small><h1>笔记时间轴</h1>'+sorted.map(n=>{const next=n[2].slice(0,7);const heading=month===next?'':'<h2>'+safe(next)+'</h2>';month=next;return heading+`<div class="entry"><time>${safe(n[2])}</time> · ${safe(n[1])}<h3><a href="${link(n)}">${safe(n[3])} ↗</a></h3></div>`}).join('')+'</article>';
+  content.innerHTML='<article><small>CHRONOLOGY</small><h1>笔记时间轴</h1>'+sorted.map(n=>{const next=n[2].slice(0,7);const heading=month===next?'':'<h2>'+safe(next)+'</h2>';month=next;return heading+`<div class="entry"><time>${safe(n[2])}</time>　${badge(n[1])}<h3><a href="${link(n)}">${safe(n[3])} ↗</a></h3></div>`}).join('')+'</article>';
  }else if(route==='home'){
   content.innerHTML='<div class="toolbar"><div class="filters" role="group" aria-label="笔记分类"></div><label><span class="sr">搜索笔记</span><input type="search" placeholder="搜索笔记…"></label></div><div class="grid" id="results" aria-live="polite"></div>';
   const group=content.querySelector('.filters');
