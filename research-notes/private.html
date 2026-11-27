@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>私密笔记 · 科研手记</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f4;color:#263347;font:17px/1.75 "Microsoft YaHei",system-ui,sans-serif}main{width:min(700px,90%);margin:6vh auto}a{color:#374f77}section,details{background:#fffefa;padding:clamp(16px,4vw,32px);border:1px solid #d2d7d3;border-radius:10px;margin:18px 0}h1{font-size:2rem}label{display:block;margin:12px 0}input{display:block;margin-top:4px;max-width:100%;font:inherit}input[type=password],button{padding:8px 12px;border:1px solid #aab5bf;border-radius:5px}button{background:#283f5b;color:white;font:inherit;cursor:pointer}summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}p:empty{display:none}
+</style><main><a href="./#home">← 笔记索引</a><h1>私密笔记</h1>
+<section id="shelf"><p id="listStatus">正在读取目录…</p><ul id="list"></ul></section>
+<section id="reader" hidden><form id="unlock"><label>阅读口令<input required type="password" autocomplete="off" id="pass"></label><button>解锁笔记</button></form><p id="message" role="status"></p><div id="opened" hidden><button id="lock">重新锁定</button><pre id="bodyText"></pre></div></section>
+<details id="author"><summary>制作私密笔记</summary><p>选择本机的 Markdown 文件，设置这篇笔记的口令。浏览器会在本机生成加密文件。</p><form id="pack"><label>Markdown 文件<input type="file" accept=".md,.markdown" required id="source"></label><label>设置口令（至少 12 个字符）<input type="password" required minlength="12" autocomplete="new-password" id="key1"></label><label>再次输入口令<input type="password" required autocomplete="new-password" id="key2"></label><button>下载加密文件</button></form><p id="packStatus" role="status"></p><p>只把生成的 .json 文件放入 <a href="https://github.com/sfeatherz/sfeatherz.github.io/upload/main/research-notes/private">私密笔记发布目录</a>。请自行保存口令。</p></details>
+</main><script>
+const byId=id=>document.getElementById(id);
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+function encode(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}
+function decode(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function derive(password,salt){
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function seal(bytes,password){
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await derive(password,salt),bytes);
+ return {version:1,salt:encode(salt),iv:encode(iv),data:encode(new Uint8Array(data))};
+}
+async function unseal(box,password){
+ if(box.version!==1)throw Error();
+ return crypto.subtle.decrypt({name:'AES-GCM',iv:decode(box.iv)},await derive(password,decode(box.salt)),decode(box.data));
+}
+byId('pack').onsubmit=async event=>{
+ event.preventDefault();const form=event.target,status=byId('packStatus');
+ if(byId('key1').value!==byId('key2').value){status.textContent='两次输入的口令不同。';return}
+ const button=form.querySelector('button');button.disabled=true;
+ try{const box=await seal(await byId('source').files[0].arrayBuffer(),byId('key1').value);
+ const id=crypto.randomUUID(),url=URL.createObjectURL(new Blob([JSON.stringify(box)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download=id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ form.reset();status.textContent='已生成加密文件。发布后的阅读地址为 '+location.href.split('#')[0]+'#'+id;
+ }catch{status.textContent='加密失败，请重新选择文件后再试。'}finally{button.disabled=false}
+};
+let generation=0;
+function clearReader(){generation++;byId('pass').value='';byId('bodyText').textContent='';byId('message').textContent='';byId('opened').hidden=true;byId('unlock').hidden=false}
+function route(){clearReader();const reading=uuid.test(location.hash.slice(1));byId('reader').hidden=!reading;byId('shelf').hidden=reading;byId('author').hidden=reading;if(!reading)listNotes()}
+async function listNotes(){
+ const list=byId('list');list.replaceChildren();
+ try{const res=await fetch('https://api.github.com/repos/sfeatherz/sfeatherz.github.io/contents/research-notes/private');if(!res.ok)throw Error();
+ const ids=(await res.json()).map(f=>f.name).filter(n=>n.endsWith('.json')&&uuid.test(n.slice(0,-5))).sort();
+ list.replaceChildren();byId('listStatus').textContent=ids.length?'选择一篇笔记，输入对应口令阅读。':'还没有发布私密笔记。';
+ for(const name of ids){const id=name.slice(0,-5),li=document.createElement('li'),a=document.createElement('a');a.href='#'+id;a.textContent='私密笔记 · '+id.slice(0,8);li.append(a);list.append(li)}
+ }catch{byId('listStatus').textContent='目录暂时无法读取。也可以用笔记的专属链接打开。'}
+}
+byId('unlock').onsubmit=async event=>{
+ event.preventDefault();const current=++generation,id=location.hash.slice(1),password=byId('pass').value;
+ if(!uuid.test(id))return;byId('message').textContent='正在解锁…';
+ try{const response=await fetch('private/'+id+'.json');if(!response.ok)throw Error();
+ const bytes=await unseal(await response.json(),password);if(current!==generation)return;
+ byId('bodyText').textContent=new TextDecoder().decode(bytes);byId('pass').value='';byId('message').textContent='';byId('unlock').hidden=true;byId('opened').hidden=false;
+ }catch{if(current===generation)byId('message').textContent='无法解锁，请检查口令及笔记是否已经发布。'}
+};
+byId('lock').onclick=clearReader;addEventListener('hashchange',route);addEventListener('pagehide',()=>{clearReader();byId('pack').reset()});route();
+</script></html>
