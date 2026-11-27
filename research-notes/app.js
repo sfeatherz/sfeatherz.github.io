@@ -1,14 +1,14 @@
 const content = document.querySelector('#content');
 const hero = document.querySelector('.hero');
 const categories = ['全部','实验步骤','领域知识','数据分析教程'];
-const colors = ['','#efbb82','#b6b5ff','#9debc8'];
+const colors = ['','#984527','#66577d','#25664e'];
 const safe = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const sorted = [...notes].sort((a,b)=>b[2].localeCompare(a[2]));
 let category = '全部', search = '';
 function link(note){return '#note/'+encodeURIComponent(note[0]);}
 function showCards(){
   const matches = sorted.filter(n=>(category==='全部'||category===n[1])&&n.slice(1).join(' ').toLowerCase().includes(search.trim().toLowerCase()));
-  document.querySelector('#results').innerHTML = matches.map(n=>`<a class="card" style="--accent:${colors[categories.indexOf(n[1])]||'#a6f4d0'}" href="${link(n)}"><small>●　${safe(n[1])}</small><h2>${safe(n[3])}</h2><p>${safe(n[4])}</p><div class="meta"><time>${safe(n[2])}</time><span class="arrow">↗</span></div></a>`).join('')||'<p class="empty">没有找到笔记，试试其他关键词或分类。</p>';
+  document.querySelector('#results').innerHTML = matches.map(n=>`<a class="card" style="--accent:${colors[categories.indexOf(n[1])]||'#194f40'}" href="${link(n)}"><small>●　${safe(n[1])}</small><h2>${safe(n[3])}</h2><p>${safe(n[4])}</p><div class="meta"><time>${safe(n[2])}</time><span class="arrow">↗</span></div></a>`).join('')||'<p class="empty">没有找到笔记，试试其他关键词或分类。</p>';
 }
 function render(){
  const route = location.hash.slice(1)||'home';
@@ -37,7 +37,7 @@ function draw(){
  const ratio=Math.min(devicePixelRatio||1,2);
  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
- for(let j=0;j<55;j++){const v=j/54;ctx.beginPath();for(let i=0;i<=120;i++){const u=i/120,x=u*2-1;const envelope=Math.exp(-1.9*x*x);const y=h*(.49+.36*(v-.5)+envelope*(.20*Math.sin(6*u+4*v+phase)+.14*Math.cos(9*u-4*v-phase*.5)));const px=w*(.01+.98*u);if(!i)ctx.moveTo(px,y);else ctx.lineTo(px,y)}ctx.strokeStyle='hsla('+(154+v*57)+',78%,72%,'+(.32+.35*Math.sin(v*Math.PI))+')';ctx.lineWidth=.9;ctx.stroke()}
+ for(let j=0;j<55;j++){const v=j/54;ctx.beginPath();for(let i=0;i<=120;i++){const u=i/120,x=u*2-1;const envelope=Math.exp(-1.9*x*x);const y=h*(.49+.36*(v-.5)+envelope*(.20*Math.sin(6*u+4*v+phase)+.14*Math.cos(9*u-4*v-phase*.5)));const px=w*(.01+.98*u);if(!i)ctx.moveTo(px,y);else ctx.lineTo(px,y)}ctx.strokeStyle='hsla('+(143+v*23)+',44%,35%,'+(.32+.35*Math.sin(v*Math.PI))+')';ctx.lineWidth=.9;ctx.stroke()}
 }
 function animate(now){if(last)phase+=Math.min(now-last,60)*.0003;last=now;draw();frame=requestAnimationFrame(animate)}
 function syncMotion(){cancelAnimationFrame(frame);last=0;motion.textContent=paused?'播放动效':'暂停动效';if(hero.hidden||document.hidden)return;draw();if(!paused)frame=requestAnimationFrame(animate)}
